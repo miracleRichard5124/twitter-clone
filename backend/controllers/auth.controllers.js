@@ -96,18 +96,31 @@ export const login = async (req, res) => {
 }
 export const logout = async (req, res) => {
     try {
-        res.cookie("jwt", "", {maxAge: 0});
-        res.status(200).json({success: true, message: "Logged out successfully"});
+        res.cookie("jwt", "", {
+            maxAge: 0,
+            httpOnly: true,
+            sameSite: "strict",
+            secure: process.env.NODE_ENV !== "development"
+        });
+
+        res.status(200).json({
+            success: true,
+            message: "Logged out successfully"
+        });
+
     } catch (error) {
         console.error("Error in logout controller", error.message);
-        res.status(500).json({success: false, message: "Internal server error"})
+        res.status(500).json({
+            success: false,
+            message: "Internal server error"
+        });
     }
-}
+};
 
 export const getMe = async (req, res) => {
     try{
         const user = await User.findById(req.user._id);
-        res.status(200).json({success: true, user});
+        res.status(200).json({success: true, data: user});
     }catch(error){
         console.log("Error in getMe Controller, ", error.message);
         return res.status(500).json({success: false, message: "Internal server error"})
