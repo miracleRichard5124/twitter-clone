@@ -5,6 +5,8 @@ import XSvg from '../../../components/svg/X';
 
 import { MdDriveFileRenameOutline, MdOutlineMail, MdPassword } from "react-icons/md";
 import { FaUser } from "react-icons/fa";
+import { useMutation } from '@tanstack/react-query';
+import toast from 'react-hot-toast';
 
 const SignUpPage = () => {
 
@@ -12,19 +14,59 @@ const SignUpPage = () => {
     email: "",
     username: "",
     fullName: "",
-    password: ""
+    password: "",
+  });
+
+  const { mutate:signUpMutation, isError, isPending, error } = useMutation({
+    mutationFn: async ({ email, username, fullName, password }) => {
+      try {
+        const res = await fetch("/api/auth/signup", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ email, username, fullName, password }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok) {
+          throw new Error(data.message || "Something went wrong");
+        }
+        return data;
+      } catch (error) {
+        console.error(error);
+        throw error;
+      }
+    },
+    onSuccess: (data) => {
+      console.log(data);
+      toast.success("Account created successfully");
+    },
   });
 
   const handleSubmit = (e) => {
-    e.preventDefault();
-    console.log(formData);
-  };
+  e.preventDefault();
+
+  for (const key in formData) {
+    if (!formData[key].trim()) {
+      toast.error(`${key} is required`);
+      return;
+    }
+  }
+
+  if (formData.password.length < 6) {
+    toast.error("Password must be at least 6 characters");
+    return;
+  }
+
+  signUpMutation(formData);
+  console.log(formData);
+};
 
   const handleInputChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
   };
-
-  const isError = false;
 
   return (
     <AuthLayout>
@@ -82,9 +124,13 @@ const SignUpPage = () => {
           />
         </label>
 
-        <button className='btn rounded-full btn-primary text-white'>Sign Up</button>
+        <button className='btn rounded-full btn-primary text-white'>
+          {isPending ? "Loading" : "Sign up"}
+        </button>
 
-        {isError && <p className='text-red-500'>Something went wrong</p>}
+        {isError && <p className='text-red-500'>
+          {error.message}
+        </p>}
       </form>
 
       <div className='flex flex-col lg:w-2/3 gap-2 mt-4'>
